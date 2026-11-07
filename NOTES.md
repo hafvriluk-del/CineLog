@@ -10,3 +10,8 @@
 - `DurationMinutes` збережено цілим числом `int` (хвилини), що дозволяє коректно виконувати SQL-агрегації `Sum` та `Average` в SQLite.
 - `WatchedOn` має тип `DateOnly?`, оскільки час перегляду не важливий (лише календарна дата), а знак `?` дозволяє фіксувати заплановані стрічки, які ще не були переглянуті.
 - Створено enum `MediaType` для типізації творів (Movie, Series, Anime, Documentary).
+
+## ЛР 3: EF Core і SQLite
+- Налаштовано підключення SQLite через `Data Source=cinelog.db`.
+- У методі `OnModelCreating` задано перетворення `HasConversion<double>()` для `Rating`, оскільки SQLite не має вбудованого типу `decimal`.
+- Використано реєстрацію `AddDbContextFactory` замість `AddDbContext` для підтримки незалежних операцій у компонентах Blazor.
