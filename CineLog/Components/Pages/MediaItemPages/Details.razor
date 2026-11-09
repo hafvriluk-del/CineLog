@@ -1,0 +1,58 @@
+@page "/mediaitems/details"
+@using Microsoft.EntityFrameworkCore
+@using CineLog.Models
+@using CineLog.Data
+@inject IDbContextFactory<CineLogContext> DbFactory
+
+<PageTitle>Деталі медіатвору - CineLog</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        @if (mediaItem is null)
+        {
+            <div class="alert alert-warning">Запис завантажується або не знайдено...</div>
+        }
+        else
+        {
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h4 class="mb-0 fw-bold">@mediaItem.Title</h4>
+                </div>
+                <div class="card-body p-4">
+                    <dl class="row">
+                        <dt class="col-sm-4">Тип:</dt>
+                        <dd class="col-sm-8">@mediaItem.Type</dd>
+                        <dt class="col-sm-4">Рік випуску:</dt>
+                        <dd class="col-sm-8">@mediaItem.ReleaseYear</dd>
+                        <dt class="col-sm-4">Тривалість:</dt>
+                        <dd class="col-sm-8">@mediaItem.DurationMinutes хв</dd>
+                        <dt class="col-sm-4">Оцінка:</dt>
+                        <dd class="col-sm-8">@mediaItem.Rating.ToString("F1")</dd>
+                        <dt class="col-sm-4">Анотація:</dt>
+                        <dd class="col-sm-8">@mediaItem.Annotation</dd>
+                    </dl>
+                    <div class="d-flex justify-content-between mt-3">
+                        <a href="/mediaitems" class="btn btn-outline-secondary">До каталогу</a>
+                        <div>
+                            <a href="@($"/mediaitems/edit?id={mediaItem.Id}")" class="btn btn-primary me-2">Редагувати</a>
+                            <a href="@($"/mediaitems/delete?id={mediaItem.Id}")" class="btn btn-outline-danger">Видалити</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public int Id { get; set; }
+
+    private MediaItem? mediaItem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        mediaItem = await db.MediaItems.FirstOrDefaultAsync(x => x.Id == Id);
+    }
+}

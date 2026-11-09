@@ -1,0 +1,85 @@
+@page "/mediaitems"
+@using Microsoft.EntityFrameworkCore
+@using CineLog.Models
+@using CineLog.Data
+@using Microsoft.AspNetCore.Components.QuickGrid
+@inject IDbContextFactory<CineLogContext> DbFactory
+
+<PageTitle>Фільми та серіали - CineLog</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="fw-bold mb-0 text-primary">Каталог фільмів і серіалів</h2>
+    <a href="/mediaitems/create" class="btn btn-primary">+ Додати твір</a>
+</div>
+
+@if (!items.Any())
+{
+    <div class="alert alert-info">Записів ще немає. <a href="/mediaitems/create">Додайте перший фільм</a>.</div>
+}
+else
+{
+    <div class="table-responsive bg-white rounded shadow-sm border p-2">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Назва</th>
+                    <th>Тип</th>
+                    <th>Рік</th>
+                    <th>Хв.</th>
+                    <th>Оцінка</th>
+                    <th class="text-end">Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in PagedItems)
+                {
+                    <tr>
+                        <td>@item.Id</td>
+                        <td class="fw-bold"><a href="@($"/mediaitems/details?id={item.Id}")">@item.Title</a></td>
+                        <td><span class="badge bg-secondary">@item.Type</span></td>
+                        <td>@item.ReleaseYear</td>
+                        <td>@item.DurationMinutes</td>
+                        <td><span class="badge bg-warning text-dark fw-bold">@item.Rating.ToString("F1")</span></td>
+                        <td class="text-end">
+                            <a href="@($"/mediaitems/edit?id={item.Id}")" class="btn btn-sm btn-outline-secondary me-1">Редагувати</a>
+                            <a href="@($"/mediaitems/delete?id={item.Id}")" class="btn btn-sm btn-outline-danger">Видалити</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="d-flex justify-content-between align-items-center mt-3">
+        <div>
+            @if (CurrentPage > 1)
+            {
+                <a class="btn btn-outline-secondary btn-sm" href="@($"/mediaitems?page={CurrentPage - 1}")">← Назад</a>
+            }
+        </div>
+        <span class="text-muted small">Сторінка @CurrentPage з @TotalPages</span>
+        <div>
+            @if (CurrentPage < TotalPages)
+            {
+                <a class="btn btn-outline-secondary btn-sm" href="@($"/mediaitems?page={CurrentPage + 1}")">Далі →</a>
+            }
+        </div>
+    </nav>
+}
+
+@code {
+    private const int PageSize = 10;
+    private List<MediaItem> items = new();
+
+    [SupplyParameterFromQuery] public int? Page { get; set; }
+    private int CurrentPage => Page is > 0 ? Page.Value : 1;
+    private int TotalPages => (int)Math.Ceiling(items.Count / (double)PageSize);
+    private IEnumerable<MediaItem> PagedItems => items.Skip((CurrentPage - 1) * PageSize).Take(PageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        items = await db.MediaItems.OrderBy(x => x.Id).ToListAsync();
+    }
+}

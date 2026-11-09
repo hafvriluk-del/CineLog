@@ -15,3 +15,14 @@
 - Налаштовано підключення SQLite через `Data Source=cinelog.db`.
 - У методі `OnModelCreating` задано перетворення `HasConversion<double>()` для `Rating`, оскільки SQLite не має вбудованого типу `decimal`.
 - Використано реєстрацію `AddDbContextFactory` замість `AddDbContext` для підтримки незалежних операцій у компонентах Blazor.
+
+## ЛР 4: Сторінки для роботи із записами
+- Створено CRUD-сторінки для сутності `MediaItem` (`Index.razor`, `Create.razor`, `Details.razor`, `Edit.razor`, `Delete.razor`).
+- Додано посторінковий перегляд (по 10 записів на сторінку) за допомогою `[SupplyParameterFromQuery]`. Кнопковий перемикач Paginator замінено на посилання зі статичним параметром адреси `?page=X`.
+- Базу даних наповнено 15 початковими записами фільмів та серіалів.
+- Пояснення 5 ключових місць згенерованого коду власними словами:
+  1. `@page "/mediaitems"` та відсутність `@rendermode`: директива `@page` визначає HTTP-маршрут сторінки, а відсутність `@rendermode` означає роботу в режимі статичного серверного рендерингу (Static SSR) без постійного з'єднання WebSocket.
+  2. `@inject IDbContextFactory<CineLogContext> DbFactory`: впроваджує фабрику контекстів БД, що дозволяє створювати короткоживучі екземпляри `CineLogContext` у межах кожної окремої операції (`await using var db = await DbFactory.CreateDbContextAsync()`).
+  3. Передача запиту до таблиці/сітки: вираз формується як відкладений запит `IQueryable<MediaItem>` або зріз `Skip((CurrentPage - 1) * PageSize).Take(PageSize)`, тому вибірка виконується без зайвого навантаження на пам'ять.
+  4. `EditForm` з атрибутом `FormName` та `[SupplyParameterFromForm]`: під час HTTP POST-запиту Blazor автоматично прив'язує поля форми до властивості моделі `MediaItem`, позначеної атрибутом `[SupplyParameterFromForm]`, за унікальним ім'ям `FormName`.
+  5. `@bind-Value` та `OnValidSubmit` + `NavigationManager.NavigateTo`: двостороння прив'язка `@bind-Value` генерує атрибути `name` і `value` для HTML-полів вводу, а після успішної перевірки `DataAnnotationsValidator` викликається обробник `OnValidSubmit`, який зберігає зміни (`SaveChangesAsync()`) і виконує перенаправлення `NavigateTo("/mediaitems")`.

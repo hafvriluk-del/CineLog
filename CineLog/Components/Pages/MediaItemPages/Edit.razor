@@ -1,0 +1,97 @@
+@page "/mediaitems/edit"
+@using Microsoft.EntityFrameworkCore
+@using CineLog.Models
+@using CineLog.Data
+@inject IDbContextFactory<CineLogContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Редагування - CineLog</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        @if (MediaItem is null)
+        {
+            <div class="alert alert-warning">Запис не знайдено. <a href="/mediaitems">До каталогу</a></div>
+        }
+        else
+        {
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-secondary text-white py-3">
+                    <h4 class="mb-0 fw-bold">Редагування «@MediaItem.Title»</h4>
+                </div>
+                <div class="card-body p-4">
+                    <EditForm Model="MediaItem" OnValidSubmit="UpdateMediaItem" FormName="editMedia">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="text-danger mb-3" />
+                        <input type="hidden" name="MediaItem.Id" value="@MediaItem.Id" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Назва фільму / серіалу *</label>
+                            <InputText @bind-Value="MediaItem.Title" class="form-control" />
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Тип медіа</label>
+                                <InputSelect @bind-Value="MediaItem.Type" class="form-select">
+                                    @foreach (var type in Enum.GetValues<MediaType>())
+                                    {
+                                        <option value="@type">@type</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Рік випуску *</label>
+                                <InputNumber @bind-Value="MediaItem.ReleaseYear" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Тривалість (хв)</label>
+                                <InputNumber @bind-Value="MediaItem.DurationMinutes" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Рейтинг (1-10)</label>
+                                <InputNumber @bind-Value="MediaItem.Rating" class="form-control" step="0.1" />
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Анотація</label>
+                            <InputTextArea @bind-Value="MediaItem.Annotation" class="form-control" rows="3" />
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="/mediaitems" class="btn btn-outline-secondary">Скасувати</a>
+                            <button type="submit" class="btn btn-success px-4">Зберегти зміни</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    public MediaItem? MediaItem { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        MediaItem ??= await db.MediaItems.FirstOrDefaultAsync(m => m.Id == Id);
+    }
+
+    private async Task UpdateMediaItem()
+    {
+        if (MediaItem is null) return;
+        await using var db = await DbFactory.CreateDbContextAsync();
+        db.Attach(MediaItem).State = EntityState.Modified;
+        await db.SaveChangesAsync();
+        NavigationManager.NavigateTo("/mediaitems");
+    }
+}

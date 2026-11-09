@@ -1,0 +1,67 @@
+@page "/mediaitems/delete"
+@using Microsoft.EntityFrameworkCore
+@using CineLog.Models
+@using CineLog.Data
+@inject IDbContextFactory<CineLogContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Видалення - CineLog</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        @if (mediaItem is null)
+        {
+            <div class="alert alert-warning">Запис не знайдено. <a href="/mediaitems">До каталогу</a></div>
+        }
+        else
+        {
+            <div class="card border-danger shadow-sm">
+                <div class="card-header bg-danger text-white py-3">
+                    <h4 class="mb-0 fw-bold">Видалити запис?</h4>
+                </div>
+                <div class="card-body p-4">
+                    <p class="text-danger fw-bold">Ви впевнені, що бажаєте видалити цей фільм?</p>
+                    <dl class="row">
+                        <dt class="col-sm-4">Назва:</dt>
+                        <dd class="col-sm-8 fw-bold">@mediaItem.Title</dd>
+                        <dt class="col-sm-4">Рік:</dt>
+                        <dd class="col-sm-8">@mediaItem.ReleaseYear</dd>
+                        <dt class="col-sm-4">Оцінка:</dt>
+                        <dd class="col-sm-8">@mediaItem.Rating.ToString("F1")</dd>
+                    </dl>
+
+                    <EditForm Model="mediaItem" OnValidSubmit="DeleteMediaItem" FormName="deleteMedia">
+                        <input type="hidden" name="mediaItem.Id" value="@mediaItem.Id" />
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="/mediaitems" class="btn btn-outline-secondary">Скасувати</a>
+                            <button type="submit" class="btn btn-danger px-4">Підтвердити видалення</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    public MediaItem? mediaItem { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        mediaItem ??= await db.MediaItems.FirstOrDefaultAsync(m => m.Id == Id);
+    }
+
+    private async Task DeleteMediaItem()
+    {
+        if (mediaItem is null) return;
+        await using var db = await DbFactory.CreateDbContextAsync();
+        db.MediaItems.Remove(mediaItem);
+        await db.SaveChangesAsync();
+        NavigationManager.NavigateTo("/mediaitems");
+    }
+}
