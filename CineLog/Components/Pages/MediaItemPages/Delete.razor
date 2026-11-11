@@ -17,18 +17,13 @@
         {
             <div class="card border-danger shadow-sm">
                 <div class="card-header bg-danger text-white py-3">
-                    <h4 class="mb-0 fw-bold">Видалити запис?</h4>
+                    <h4 class="mb-0 fw-bold">Видалити «@mediaItem.Title»?</h4>
                 </div>
                 <div class="card-body p-4">
                     <p class="text-danger fw-bold">Ви впевнені, що бажаєте видалити цей фільм?</p>
-                    <dl class="row">
-                        <dt class="col-sm-4">Назва:</dt>
-                        <dd class="col-sm-8 fw-bold">@mediaItem.Title</dd>
-                        <dt class="col-sm-4">Рік:</dt>
-                        <dd class="col-sm-8">@mediaItem.ReleaseYear</dd>
-                        <dt class="col-sm-4">Оцінка:</dt>
-                        <dd class="col-sm-8">@mediaItem.Rating.ToString("F1")</dd>
-                    </dl>
+                    
+                    <!-- Власний компонент із ЛР 5 -->
+                    <MediaCard MediaItem="mediaItem" Caption="Перевірте, що видаляєте" ShowDetails="false" />
 
                     <EditForm Model="mediaItem" OnValidSubmit="DeleteMediaItem" FormName="deleteMedia">
                         <input type="hidden" name="mediaItem.Id" value="@mediaItem.Id" />

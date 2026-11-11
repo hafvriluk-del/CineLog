@@ -26,3 +26,7 @@
   3. Передача запиту до таблиці/сітки: вираз формується як відкладений запит `IQueryable<MediaItem>` або зріз `Skip((CurrentPage - 1) * PageSize).Take(PageSize)`, тому вибірка виконується без зайвого навантаження на пам'ять.
   4. `EditForm` з атрибутом `FormName` та `[SupplyParameterFromForm]`: під час HTTP POST-запиту Blazor автоматично прив'язує поля форми до властивості моделі `MediaItem`, позначеної атрибутом `[SupplyParameterFromForm]`, за унікальним ім'ям `FormName`.
   5. `@bind-Value` та `OnValidSubmit` + `NavigationManager.NavigateTo`: двостороння прив'язка `@bind-Value` генерує атрибути `name` і `value` для HTML-полів вводу, а після успішної перевірки `DataAnnotationsValidator` викликається обробник `OnValidSubmit`, який зберігає зміни (`SaveChangesAsync()`) і виконує перенаправлення `NavigateTo("/mediaitems")`.
+
+## ЛР 5: Власний компонент Blazor
+- Створено компонент `MediaCard.razor` з параметрами даних `MediaItem` (`[EditorRequired]`) та вигляду `Caption` і `ShowDetails`.
+- Використано компонент у `Details.razor` (повний опис) та в `Delete.razor` (скорочений огляд без розкриття анотації).
