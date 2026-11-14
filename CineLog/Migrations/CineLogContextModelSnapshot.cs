@@ -40,6 +40,7 @@ namespace CineLog.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
+                        .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Type")
@@ -49,6 +50,9 @@ namespace CineLog.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Title", "ReleaseYear")
+                        .IsUnique();
 
                     b.ToTable("MediaItems");
                 });

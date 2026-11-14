@@ -11,7 +11,11 @@ public class CineLogContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder b)
     {
-        // Перетворення decimal на double для збереження в SQLite
         b.Entity<MediaItem>().Property(x => x.Rating).HasConversion<double>();
+
+        // Унікальний індекс за назвою та роком (ЛР 6)
+        b.Entity<MediaItem>()
+            .HasIndex(x => new { x.Title, x.ReleaseYear })
+            .IsUnique();
     }
 }

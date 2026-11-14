@@ -1,5 +1,6 @@
 @page "/mediaitems/create"
 @using Microsoft.EntityFrameworkCore
+@using Microsoft.Data.Sqlite
 @using CineLog.Models
 @using CineLog.Data
 @inject IDbContextFactory<CineLogContext> DbFactory
@@ -14,6 +15,11 @@
                 <h4 class="mb-0 fw-bold">Додати твір до каталогу</h4>
             </div>
             <div class="card-body p-4">
+                @if (error is not null)
+                {
+                    <div class="alert alert-danger">@error</div>
+                }
+
                 <EditForm Model="MediaItem" OnValidSubmit="AddMediaItem" FormName="createMedia">
                     <DataAnnotationsValidator />
                     <ValidationSummary class="text-danger mb-3" />
@@ -21,6 +27,7 @@
                     <div class="mb-3">
                         <label class="form-label fw-bold">Назва фільму / серіалу *</label>
                         <InputText @bind-Value="MediaItem.Title" class="form-control" />
+                        <ValidationMessage For="() => MediaItem.Title" class="text-danger small" />
                     </div>
 
                     <div class="row mb-3">
@@ -36,6 +43,7 @@
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Рік випуску *</label>
                             <InputNumber @bind-Value="MediaItem.ReleaseYear" class="form-control" />
+                            <ValidationMessage For="() => MediaItem.ReleaseYear" class="text-danger small" />
                         </div>
                     </div>
 
@@ -43,10 +51,25 @@
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Тривалість (хв) *</label>
                             <InputNumber @bind-Value="MediaItem.DurationMinutes" class="form-control" />
+                            <ValidationMessage For="() => MediaItem.DurationMinutes" class="text-danger small" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Оцінка (1-10)</label>
+                            <label class="form-label fw-bold">Оцінка / Рейтинг (1.0 - 10.0)</label>
                             <InputNumber @bind-Value="MediaItem.Rating" class="form-control" step="0.1" />
+                            <ValidationMessage For="() => MediaItem.Rating" class="text-danger small" />
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Дата перегляду</label>
+                            <InputDate @bind-Value="MediaItem.WatchedOn" class="form-control" />
+                        </div>
+                        <div class="col-md-6 d-flex align-items-center pt-4">
+                            <div class="form-check">
+                                <InputCheckbox @bind-Value="MediaItem.IsFavorite" class="form-check-input" id="favCheck" />
+                                <label class="form-check-label fw-bold" for="favCheck">В улюблених </label>
+                            </div>
                         </div>
                     </div>
 
@@ -69,11 +92,26 @@
     [SupplyParameterFromForm]
     public MediaItem MediaItem { get; set; } = new();
 
+    private string? error;
+
     private async Task AddMediaItem()
     {
-        await using var db = await DbFactory.CreateDbContextAsync();
-        db.MediaItems.Add(MediaItem);
-        await db.SaveChangesAsync();
-        NavigationManager.NavigateTo("/mediaitems");
+        if (MediaItem.WatchedOn.HasValue && MediaItem.WatchedOn.Value.Year < MediaItem.ReleaseYear)
+        {
+            error = "Дата перегляду не може бути раніше року випуску твору!";
+            return;
+        }
+
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            db.MediaItems.Add(MediaItem);
+            await db.SaveChangesAsync();
+            NavigationManager.NavigateTo("/mediaitems");
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
+        {
+            error = "Фільм або серіал із такою назвою та роком випуску вже є в каталозі!";
+        }
     }
 }
