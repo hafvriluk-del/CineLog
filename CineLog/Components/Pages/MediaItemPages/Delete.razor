@@ -11,7 +11,7 @@
     <div class="col-md-8">
         @if (mediaItem is null)
         {
-            <div class="alert alert-warning">Запис не знайдено. <a href="/mediaitems">До каталогу</a></div>
+            <div class="alert alert-warning">Запис не знайдено - можливо, його видалено. <a href="/mediaitems">До переліку</a></div>
         }
         else
         {
@@ -22,7 +22,6 @@
                 <div class="card-body p-4">
                     <p class="text-danger fw-bold">Ви впевнені, що бажаєте видалити цей фільм?</p>
                     
-                    <!-- Власний компонент із ЛР 5 -->
                     <MediaCard MediaItem="mediaItem" Caption="Перевірте, що видаляєте" ShowDetails="false" />
 
                     <EditForm Model="mediaItem" OnValidSubmit="DeleteMediaItem" FormName="deleteMedia">
@@ -48,7 +47,10 @@
     protected override async Task OnInitializedAsync()
     {
         await using var db = await DbFactory.CreateDbContextAsync();
-        mediaItem ??= await db.MediaItems.FirstOrDefaultAsync(m => m.Id == Id);
+        mediaItem ??= await db.MediaItems
+            .Include(x => x.Genre)
+            .Include(x => x.Platform)
+            .FirstOrDefaultAsync(m => m.Id == Id);
     }
 
     private async Task DeleteMediaItem()

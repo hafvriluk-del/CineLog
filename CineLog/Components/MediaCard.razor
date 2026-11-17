@@ -12,6 +12,8 @@
         </div>
         <div class="mb-2 text-muted" style="font-size: 0.9rem;">
             <span class="badge bg-secondary me-1">@MediaItem.Type</span>
+            <span class="badge bg-info text-dark me-1">@(MediaItem.Genre?.Name ?? "Без жанру")</span>
+            <span class="badge bg-dark me-1">@(MediaItem.Platform?.Name ?? "Платформа")</span>
             <span class="me-2">@MediaItem.ReleaseYear р.</span>
             <span>@MediaItem.DurationMinutes хв</span>
         </div>

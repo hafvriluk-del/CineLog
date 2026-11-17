@@ -1,0 +1,67 @@
+@page "/genres/delete"
+@using Microsoft.EntityFrameworkCore
+@using CineLog.Models
+@using CineLog.Data
+@inject IDbContextFactory<CineLogContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Видалення жанру - CineLog</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        @if (genre is null)
+        {
+            <div class="alert alert-warning">Жанр не знайдено. <a href="/genres">До списку жанрів</a></div>
+        }
+        else
+        {
+            <div class="card border-danger shadow-sm">
+                <div class="card-header bg-danger text-white py-3">
+                    <h4 class="mb-0 fw-bold">Видалити жанр «@genre.Name»?</h4>
+                </div>
+                <div class="card-body p-4">
+                    @if (error is not null)
+                    {
+                        <div class="alert alert-danger">@error</div>
+                    }
+                    <p>Опис: @(genre.Description ?? "-")</p>
+                    <EditForm Model="genre" OnValidSubmit="DeleteGenre" FormName="deleteGenre">
+                        <input type="hidden" name="genre.Id" value="@genre.Id" />
+                        <div class="d-flex justify-content-between mt-3">
+                            <a href="/genres" class="btn btn-outline-secondary">Скасувати</a>
+                            <button type="submit" class="btn btn-danger">Підтвердити видалення</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public int Id { get; set; }
+    [SupplyParameterFromForm] public Genre? genre { get; set; }
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        genre ??= await db.Genres.FirstOrDefaultAsync(x => x.Id == Id);
+    }
+
+    private async Task DeleteGenre()
+    {
+        if (genre is null) return;
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            db.Genres.Remove(genre);
+            await db.SaveChangesAsync();
+            NavigationManager.NavigateTo("/genres");
+        }
+        catch (DbUpdateException)
+        {
+            error = "Неможливо видалити жанр, оскільки до нього прив'язані фільми або серіали в каталозі (DeleteBehavior.Restrict)!";
+        }
+    }
+}

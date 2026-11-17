@@ -26,4 +26,11 @@ public class MediaItem
     public DateOnly? WatchedOn { get; set; }
 
     public bool IsFavorite { get; set; }
+
+    // Зв'язки з довідниками (ЛР 7)
+    public int GenreId { get; set; }
+    public Genre? Genre { get; set; }
+
+    public int PlatformId { get; set; }
+    public Platform? Platform { get; set; }
 }

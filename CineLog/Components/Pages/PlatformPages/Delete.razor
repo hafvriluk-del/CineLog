@@ -1,0 +1,67 @@
+@page "/platforms/delete"
+@using Microsoft.EntityFrameworkCore
+@using CineLog.Models
+@using CineLog.Data
+@inject IDbContextFactory<CineLogContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Видалення платформи - CineLog</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        @if (platform is null)
+        {
+            <div class="alert alert-warning">Платформу не знайдено. <a href="/platforms">До списку платформ</a></div>
+        }
+        else
+        {
+            <div class="card border-danger shadow-sm">
+                <div class="card-header bg-danger text-white py-3">
+                    <h4 class="mb-0 fw-bold">Видалити платформу «@platform.Name»?</h4>
+                </div>
+                <div class="card-body p-4">
+                    @if (error is not null)
+                    {
+                        <div class="alert alert-danger">@error</div>
+                    }
+                    <p>Адреса: @(platform.Url ?? "-")</p>
+                    <EditForm Model="platform" OnValidSubmit="DeletePlatform" FormName="deletePlatform">
+                        <input type="hidden" name="platform.Id" value="@platform.Id" />
+                        <div class="d-flex justify-content-between mt-3">
+                            <a href="/platforms" class="btn btn-outline-secondary">Скасувати</a>
+                            <button type="submit" class="btn btn-danger">Підтвердити видалення</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public int Id { get; set; }
+    [SupplyParameterFromForm] public Platform? platform { get; set; }
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        platform ??= await db.Platforms.FirstOrDefaultAsync(x => x.Id == Id);
+    }
+
+    private async Task DeletePlatform()
+    {
+        if (platform is null) return;
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            db.Platforms.Remove(platform);
+            await db.SaveChangesAsync();
+            NavigationManager.NavigateTo("/platforms");
+        }
+        catch (DbUpdateException)
+        {
+            error = "Неможливо видалити платформу, оскільки до неї прив'язані твори в каталозі (DeleteBehavior.Restrict)!";
+        }
+    }
+}

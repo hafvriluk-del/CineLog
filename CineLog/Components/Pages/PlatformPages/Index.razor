@@ -1,0 +1,52 @@
+@page "/platforms"
+@using Microsoft.EntityFrameworkCore
+@using CineLog.Models
+@using CineLog.Data
+@inject IDbContextFactory<CineLogContext> DbFactory
+
+<PageTitle>Платформи - CineLog</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h2 class="fw-bold mb-0 text-primary">Стрімінгові платформи</h2>
+        <p class="text-muted mb-0 small">Довідник сервісів і кінотеатрів перегляду</p>
+    </div>
+    <a href="/platforms/create" class="btn btn-primary shadow-sm">+ Додати платформу</a>
+</div>
+
+<div class="table-responsive bg-white rounded shadow-sm border p-2">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Назва платформи</th>
+                <th>Вебсайт</th>
+                <th class="text-end">Дії</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in platforms)
+            {
+                <tr>
+                    <td>@p.Id</td>
+                    <td class="fw-bold"><span class="badge bg-dark fs-6">@p.Name</span></td>
+                    <td>@(p.Url ?? "-")</td>
+                    <td class="text-end">
+                        <a href="@($"/platforms/edit?id={p.Id}")" class="btn btn-sm btn-outline-secondary me-1">Редагувати</a>
+                        <a href="@($"/platforms/delete?id={p.Id}")" class="btn btn-sm btn-outline-danger">Видалити</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<Platform> platforms = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        platforms = await db.Platforms.OrderBy(x => x.Id).ToListAsync();
+    }
+}

@@ -19,3 +19,31 @@
 ## Особливість проєкту (Додаток Б)
 **Експорт журналу переглядів у формат CSV та інтелектуальний аналіз екранного часу ("Watch Time & Binge Forecast")**:
 Застосунок дозволяє експортувати фільмотеку у формат CSV для аналізу в електронних таблицях, а також розраховує загальний хронометраж переглянутого й прогноз часу, необхідного для перегляду списку запланованих стрічок.
+
+## Діаграма класів моделі предметної області (ЛР 7)
+```mermaid
+classDiagram
+    class MediaItem {
+        +int Id
+        +string Title
+        +MediaType Type
+        +int ReleaseYear
+        +int DurationMinutes
+        +decimal Rating
+        +DateOnly? WatchedOn
+        +int GenreId
+        +int PlatformId
+    }
+    class Genre {
+        +int Id
+        +string Name
+        +string? Description
+    }
+    class Platform {
+        +int Id
+        +string Name
+        +string? Url
+    }
+    Genre "1" --> "*" MediaItem : класифікує
+    Platform "1" --> "*" MediaItem : транслює
+```

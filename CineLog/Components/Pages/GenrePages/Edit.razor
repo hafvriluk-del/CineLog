@@ -1,0 +1,63 @@
+@page "/genres/edit"
+@using Microsoft.EntityFrameworkCore
+@using CineLog.Models
+@using CineLog.Data
+@inject IDbContextFactory<CineLogContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Редагування жанру - CineLog</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        @if (Genre is null)
+        {
+            <div class="alert alert-warning">Жанр не знайдено. <a href="/genres">До списку жанрів</a></div>
+        }
+        else
+        {
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-secondary text-white py-3">
+                    <h4 class="mb-0 fw-bold">Редагування жанру «@Genre.Name»</h4>
+                </div>
+                <div class="card-body p-4">
+                    <EditForm Model="Genre" OnValidSubmit="UpdateGenre" FormName="editGenre">
+                        <DataAnnotationsValidator />
+                        <input type="hidden" name="Genre.Id" value="@Genre.Id" />
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Назва жанру *</label>
+                            <InputText @bind-Value="Genre.Name" class="form-control" />
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Опис</label>
+                            <InputTextArea @bind-Value="Genre.Description" class="form-control" rows="2" />
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <a href="/genres" class="btn btn-outline-secondary">Скасувати</a>
+                            <button type="submit" class="btn btn-success px-4">Зберегти</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public int Id { get; set; }
+    [SupplyParameterFromForm] public Genre? Genre { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        Genre ??= await db.Genres.FirstOrDefaultAsync(x => x.Id == Id);
+    }
+
+    private async Task UpdateGenre()
+    {
+        if (Genre is null) return;
+        await using var db = await DbFactory.CreateDbContextAsync();
+        db.Attach(Genre).State = EntityState.Modified;
+        await db.SaveChangesAsync();
+        NavigationManager.NavigateTo("/genres");
+    }
+}

@@ -1,0 +1,52 @@
+@page "/genres"
+@using Microsoft.EntityFrameworkCore
+@using CineLog.Models
+@using CineLog.Data
+@inject IDbContextFactory<CineLogContext> DbFactory
+
+<PageTitle>Жанри - CineLog</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h2 class="fw-bold mb-0 text-primary">Довідник жанрів</h2>
+        <p class="text-muted mb-0 small">Класифікація фільмів і серіалів за жанрами (DeleteBehavior.Restrict)</p>
+    </div>
+    <a href="/genres/create" class="btn btn-primary shadow-sm">+ Додати жанр</a>
+</div>
+
+<div class="table-responsive bg-white rounded shadow-sm border p-2">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Назва жанру</th>
+                <th>Опис</th>
+                <th class="text-end">Дії</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var g in genres)
+            {
+                <tr>
+                    <td>@g.Id</td>
+                    <td class="fw-bold"><span class="badge bg-info text-dark fs-6">@g.Name</span></td>
+                    <td>@(g.Description ?? "-")</td>
+                    <td class="text-end">
+                        <a href="@($"/genres/edit?id={g.Id}")" class="btn btn-sm btn-outline-secondary me-1">Редагувати</a>
+                        <a href="@($"/genres/delete?id={g.Id}")" class="btn btn-sm btn-outline-danger">Видалити</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<Genre> genres = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        genres = await db.Genres.OrderBy(x => x.Id).ToListAsync();
+    }
+}

@@ -10,11 +10,10 @@
     <div class="col-md-8">
         @if (mediaItem is null)
         {
-            <div class="alert alert-warning">Запис завантажується...</div>
+            <div class="alert alert-warning">Запис не знайдено - можливо, його видалено. <a href="/mediaitems">До переліку</a></div>
         }
         else
         {
-            <!-- Власний компонент із ЛР 5 -->
             <MediaCard MediaItem="mediaItem" Caption="Подробиці медіатвору" ShowDetails="true" />
 
             <div class="d-flex justify-content-between mt-3">
@@ -37,6 +36,9 @@
     protected override async Task OnInitializedAsync()
     {
         await using var db = await DbFactory.CreateDbContextAsync();
-        mediaItem = await db.MediaItems.FirstOrDefaultAsync(x => x.Id == Id);
+        mediaItem = await db.MediaItems
+            .Include(x => x.Genre)
+            .Include(x => x.Platform)
+            .FirstOrDefaultAsync(x => x.Id == Id);
     }
 }

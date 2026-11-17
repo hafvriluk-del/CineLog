@@ -1,0 +1,63 @@
+@page "/platforms/edit"
+@using Microsoft.EntityFrameworkCore
+@using CineLog.Models
+@using CineLog.Data
+@inject IDbContextFactory<CineLogContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Редагування платформи - CineLog</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        @if (Platform is null)
+        {
+            <div class="alert alert-warning">Платформу не знайдено. <a href="/platforms">До списку платформ</a></div>
+        }
+        else
+        {
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-secondary text-white py-3">
+                    <h4 class="mb-0 fw-bold">Редагування платформи «@Platform.Name»</h4>
+                </div>
+                <div class="card-body p-4">
+                    <EditForm Model="Platform" OnValidSubmit="UpdatePlatform" FormName="editPlatform">
+                        <DataAnnotationsValidator />
+                        <input type="hidden" name="Platform.Id" value="@Platform.Id" />
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Назва платформи *</label>
+                            <InputText @bind-Value="Platform.Name" class="form-control" />
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">URL-адреса</label>
+                            <InputText @bind-Value="Platform.Url" class="form-control" />
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <a href="/platforms" class="btn btn-outline-secondary">Скасувати</a>
+                            <button type="submit" class="btn btn-success px-4">Зберегти</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public int Id { get; set; }
+    [SupplyParameterFromForm] public Platform? Platform { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        Platform ??= await db.Platforms.FirstOrDefaultAsync(x => x.Id == Id);
+    }
+
+    private async Task UpdatePlatform()
+    {
+        if (Platform is null) return;
+        await using var db = await DbFactory.CreateDbContextAsync();
+        db.Attach(Platform).State = EntityState.Modified;
+        await db.SaveChangesAsync();
+        NavigationManager.NavigateTo("/platforms");
+    }
+}
