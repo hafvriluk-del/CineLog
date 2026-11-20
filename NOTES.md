@@ -41,3 +41,8 @@
 - Пояснення напрямків зв'язків: один жанр (`Genre`, сторона "1") об'єднує багато медіатворів (`MediaItem`, сторона "*"), а одна платформа (`Platform`, сторона "1") транслює багато медіатворів (`MediaItem`, сторона "*"). Зовнішні ключі `GenreId` та `PlatformId` розміщено в залежній таблиці `MediaItems`.
 - Усі зв'язки захищені правилом `DeleteBehavior.Restrict`, що унеможливлює випадкове видалення жанру або платформи, за якими вже закріплені медіатвори в каталозі.
 - Форми створення та редагування доповнено спадними списками `<InputSelect>`, а сторінки `Index.razor`, `Details.razor`, `Delete.razor` завантажують навігаційні властивості через `.Include(x => x.Genre).Include(x => x.Platform)`.
+
+## ЛР 8: LINQ, пошук та асинхронність
+- Додано поле `TitleSearch` для регістронезалежного пошуку кирилицею в SQLite (`migrationBuilder.Sql("UPDATE MediaItems SET TitleSearch = lower(Title)")`).
+- Реалізовано комплексне фільтрування за текстом, жанром, платформою та сортуванням (рейтинг, рік, тривалість) зі збереженням параметрів у посиланнях пагінації.
+- Перевірка асинхронності (`async/await`): перевірено файли `MediaItemPages/Index.razor`, `Create.razor`, `Edit.razor`, `Details.razor`, `Delete.razor`, `GenrePages/*.razor`, `PlatformPages/*.razor`, `Program.cs` та `DbInitializer.cs`. Жодного синхронного виклику (`ToList()`, `FirstOrDefault()`, `SaveChanges()`, `.Result`, `.Wait()`) не виявлено; усі звернення до СКБД виконуються через `CreateDbContextAsync()`, `ToListAsync()`, `FirstOrDefaultAsync()`, `SaveChangesAsync()`.

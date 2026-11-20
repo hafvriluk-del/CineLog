@@ -6,7 +6,13 @@ public static class DbInitializer
 {
     public static async Task SeedAsync(CineLogContext db)
     {
-        if (db.Genres.Any()) return;
+        if (db.Genres.Any())
+        {
+            foreach (var m in db.MediaItems)
+                m.TitleSearch = m.Title.ToLowerInvariant();
+            await db.SaveChangesAsync();
+            return;
+        }
 
         var gSciFi = new Genre { Name = "Фантастика", Description = "Наукова фантастика та футуризм" };
         var gDrama = new Genre { Name = "Драма", Description = "Психологічні та життєві сюжети" };
@@ -45,6 +51,7 @@ public static class DbInitializer
             new() { Title = "Планета Земля II", Type = MediaType.Documentary, ReleaseYear = 2016, DurationMinutes = 300, Rating = 9.5m, WatchedOn = new DateOnly(2026, 2, 20), IsFavorite = true, Genre = gDrama, Platform = pApple, Annotation = "Визначний документальний серіал про дику природу нашої планети." }
         };
 
+        foreach (var item in items) item.TitleSearch = item.Title.ToLowerInvariant();
         db.MediaItems.AddRange(items);
         await db.SaveChangesAsync();
     }

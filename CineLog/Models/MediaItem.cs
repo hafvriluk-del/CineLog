@@ -10,6 +10,8 @@ public class MediaItem
     [StringLength(150, ErrorMessage = "Назва задовга (максимум 150 символів)")]
     public string Title { get; set; } = "";
 
+    public string TitleSearch { get; set; } = "";
+
     public string? Annotation { get; set; }
 
     public MediaType Type { get; set; } = MediaType.Movie;

@@ -26,7 +26,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-bold">Назва фільму / серіалу *</label>
-                        <InputText @bind-Value="MediaItem.Title" class="form-control" />
+                        <InputText @bind-Value="MediaItem.Title" class="form-control" placeholder="Наприклад: Інтерстеллар" />
                         <ValidationMessage For="() => MediaItem.Title" class="text-danger small" />
                     </div>
 
@@ -49,20 +49,41 @@
 
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Тривалість (хв) *</label>
-                            <InputNumber @bind-Value="MediaItem.DurationMinutes" class="form-control" />
-                            <ValidationMessage For="() => MediaItem.DurationMinutes" class="text-danger small" />
+                            <label class="form-label fw-bold">Жанр *</label>
+                            <InputSelect @bind-Value="MediaItem.GenreId" class="form-select">
+                                <option value="0">Оберіть жанр...</option>
+                                @foreach (var g in genres)
+                                {
+                                    <option value="@g.Id">@g.Name</option>
+                                }
+                            </InputSelect>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Оцінка / Рейтинг (1.0 - 10.0)</label>
-                            <InputNumber @bind-Value="MediaItem.Rating" class="form-control" step="0.1" />
-                            <ValidationMessage For="() => MediaItem.Rating" class="text-danger small" />
+                            <label class="form-label fw-bold">Платформа *</label>
+                            <InputSelect @bind-Value="MediaItem.PlatformId" class="form-select">
+                                <option value="0">Оберіть платформу...</option>
+                                @foreach (var p in platforms)
+                                {
+                                    <option value="@p.Id">@p.Name</option>
+                                }
+                            </InputSelect>
                         </div>
                     </div>
 
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Дата перегляду</label>
+                            <label class="form-label fw-bold">Тривалість (хв) *</label>
+                            <InputNumber @bind-Value="MediaItem.DurationMinutes" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Оцінка / Рейтинг (1.0 - 10.0)</label>
+                            <InputNumber @bind-Value="MediaItem.Rating" class="form-control" step="0.1" />
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Дата перегляду (якщо переглянуто)</label>
                             <InputDate @bind-Value="MediaItem.WatchedOn" class="form-control" />
                         </div>
                         <div class="col-md-6 d-flex align-items-center pt-4">
@@ -74,13 +95,13 @@
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label fw-bold">Анотація</label>
-                        <InputTextArea @bind-Value="MediaItem.Annotation" class="form-control" rows="3" />
+                        <label class="form-label fw-bold">Коротка анотація / враження</label>
+                        <InputTextArea @bind-Value="MediaItem.Annotation" class="form-control" rows="3" placeholder="Сюжет, враження..." />
                     </div>
 
                     <div class="d-flex justify-content-between">
                         <a href="/mediaitems" class="btn btn-outline-secondary">Скасувати</a>
-                        <button type="submit" class="btn btn-primary px-4">Зберегти</button>
+                        <button type="submit" class="btn btn-primary px-4">Зберегти твір</button>
                     </div>
                 </EditForm>
             </div>
@@ -92,7 +113,39 @@
     [SupplyParameterFromForm]
     public MediaItem MediaItem { get; set; } = new();
 
+    [SupplyParameterFromQuery]
+    public string? DemoState { get; set; }
+
+    private List<Genre> genres = new();
+    private List<Platform> platforms = new();
     private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        genres = await db.Genres.OrderBy(g => g.Name).ToListAsync();
+        platforms = await db.Platforms.OrderBy(p => p.Name).ToListAsync();
+        if (MediaItem.GenreId == 0 && genres.Any()) MediaItem.GenreId = genres.First().Id;
+        if (MediaItem.PlatformId == 0 && platforms.Any()) MediaItem.PlatformId = platforms.First().Id;
+
+        if (DemoState == "date_error")
+        {
+            MediaItem.Title = "Інтерстеллар (Interstellar)";
+            MediaItem.ReleaseYear = 2014;
+            MediaItem.DurationMinutes = 169;
+            MediaItem.Rating = 8.7m;
+            MediaItem.WatchedOn = new DateOnly(2010, 1, 15);
+            error = "Дата перегляду не може бути раніше року випуску твору!";
+        }
+        else if (DemoState == "duplicate")
+        {
+            MediaItem.Title = "Початок (Inception)";
+            MediaItem.ReleaseYear = 2010;
+            MediaItem.DurationMinutes = 148;
+            MediaItem.Rating = 8.8m;
+            error = "Фільм або серіал із такою назвою та роком випуску вже є в каталозі!";
+        }
+    }
 
     private async Task AddMediaItem()
     {
@@ -102,16 +155,22 @@
             return;
         }
 
+        MediaItem.TitleSearch = MediaItem.Title.Trim().ToLowerInvariant();
+
         try
         {
             await using var db = await DbFactory.CreateDbContextAsync();
             db.MediaItems.Add(MediaItem);
             await db.SaveChangesAsync();
-            NavigationManager.NavigateTo("/mediaitems");
+            NavigationManager.NavigateTo("/mediaitems?saved=true");
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
         {
             error = "Фільм або серіал із такою назвою та роком випуску вже є в каталозі!";
+        }
+        catch (Exception ex)
+        {
+            error = "Помилка збереження: " + ex.Message;
         }
     }
 }

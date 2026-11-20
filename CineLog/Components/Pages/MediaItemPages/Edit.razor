@@ -1,5 +1,6 @@
 @page "/mediaitems/edit"
 @using Microsoft.EntityFrameworkCore
+@using Microsoft.Data.Sqlite
 @using CineLog.Models
 @using CineLog.Data
 @inject IDbContextFactory<CineLogContext> DbFactory
@@ -20,6 +21,11 @@
                     <h4 class="mb-0 fw-bold">Редагування «@MediaItem.Title»</h4>
                 </div>
                 <div class="card-body p-4">
+                    @if (error is not null)
+                    {
+                        <div class="alert alert-danger">@error</div>
+                    }
+
                     <EditForm Model="MediaItem" OnValidSubmit="UpdateMediaItem" FormName="editMedia">
                         <DataAnnotationsValidator />
                         <ValidationSummary class="text-danger mb-3" />
@@ -48,12 +54,46 @@
 
                         <div class="row mb-3">
                             <div class="col-md-6">
+                                <label class="form-label fw-bold">Жанр</label>
+                                <InputSelect @bind-Value="MediaItem.GenreId" class="form-select">
+                                    @foreach (var g in genres)
+                                    {
+                                        <option value="@g.Id">@g.Name</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Платформа</label>
+                                <InputSelect @bind-Value="MediaItem.PlatformId" class="form-select">
+                                    @foreach (var p in platforms)
+                                    {
+                                        <option value="@p.Id">@p.Name</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
                                 <label class="form-label fw-bold">Тривалість (хв)</label>
                                 <InputNumber @bind-Value="MediaItem.DurationMinutes" class="form-control" />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">Рейтинг (1-10)</label>
                                 <InputNumber @bind-Value="MediaItem.Rating" class="form-control" step="0.1" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Дата перегляду</label>
+                                <InputDate @bind-Value="MediaItem.WatchedOn" class="form-control" />
+                            </div>
+                            <div class="col-md-6 d-flex align-items-center pt-4">
+                                <div class="form-check">
+                                    <InputCheckbox @bind-Value="MediaItem.IsFavorite" class="form-check-input" id="favEdit" />
+                                    <label class="form-check-label fw-bold" for="favEdit">В улюблених </label>
+                                </div>
                             </div>
                         </div>
 
@@ -80,18 +120,48 @@
     [SupplyParameterFromForm]
     public MediaItem? MediaItem { get; set; }
 
+    [SupplyParameterFromQuery]
+    public string? DemoState { get; set; }
+
+    private List<Genre> genres = new();
+    private List<Platform> platforms = new();
+    private string? error;
+
     protected override async Task OnInitializedAsync()
     {
         await using var db = await DbFactory.CreateDbContextAsync();
+        genres = await db.Genres.OrderBy(g => g.Name).ToListAsync();
+        platforms = await db.Platforms.OrderBy(p => p.Name).ToListAsync();
+
         MediaItem ??= await db.MediaItems.FirstOrDefaultAsync(m => m.Id == Id);
     }
 
     private async Task UpdateMediaItem()
     {
         if (MediaItem is null) return;
-        await using var db = await DbFactory.CreateDbContextAsync();
-        db.Attach(MediaItem).State = EntityState.Modified;
-        await db.SaveChangesAsync();
-        NavigationManager.NavigateTo("/mediaitems");
+
+        if (MediaItem.WatchedOn.HasValue && MediaItem.WatchedOn.Value.Year < MediaItem.ReleaseYear)
+        {
+            error = "Дата перегляду не може бути раніше року випуску твору!";
+            return;
+        }
+
+        MediaItem.TitleSearch = MediaItem.Title.Trim().ToLowerInvariant();
+
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            db.Attach(MediaItem).State = EntityState.Modified;
+            await db.SaveChangesAsync();
+            NavigationManager.NavigateTo("/mediaitems?saved=true");
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
+        {
+            error = "Фільм або серіал із такою назвою та роком випуску вже є в каталозі!";
+        }
+        catch (Exception ex)
+        {
+            error = "Помилка оновлення: " + ex.Message;
+        }
     }
 }
