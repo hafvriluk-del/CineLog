@@ -46,3 +46,7 @@
 - Додано поле `TitleSearch` для регістронезалежного пошуку кирилицею в SQLite (`migrationBuilder.Sql("UPDATE MediaItems SET TitleSearch = lower(Title)")`).
 - Реалізовано комплексне фільтрування за текстом, жанром, платформою та сортуванням (рейтинг, рік, тривалість) зі збереженням параметрів у посиланнях пагінації.
 - Перевірка асинхронності (`async/await`): перевірено файли `MediaItemPages/Index.razor`, `Create.razor`, `Edit.razor`, `Details.razor`, `Delete.razor`, `GenrePages/*.razor`, `PlatformPages/*.razor`, `Program.cs` та `DbInitializer.cs`. Жодного синхронного виклику (`ToList()`, `FirstOrDefault()`, `SaveChanges()`, `.Result`, `.Wait()`) не виявлено; усі звернення до СКБД виконуються через `CreateDbContextAsync()`, `ToListAsync()`, `FirstOrDefaultAsync()`, `SaveChangesAsync()`.
+
+## ЛР 9: Сторінка зведень
+- Створено статичний сервіс `SummaryCalculator` для обчислення зведень за жанрами (`ByGenreAsync`), періодами (`ByMonthAsync`) та загального підсумку (`TotalAsync`).
+- Реалізовано особливість проєкту: метод прогнозу темпу перегляду `CalculateBingeForecast` та генератор експорту `GenerateCsv`.

@@ -1,0 +1,149 @@
+@page "/summary"
+@using Microsoft.EntityFrameworkCore
+@using CineLog.Models
+@using CineLog.Data
+@using CineLog.Services
+@inject IDbContextFactory<CineLogContext> DbFactory
+
+<PageTitle>Зведення та аналітика - CineLog</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold text-primary mb-0">Аналітика та зведення переглядів</h2>
+        <p class="text-muted small mb-0">Групування за жанрами, хронологією та прогноз активності</p>
+    </div>
+    <a href="/api/export/csv" class="btn btn-outline-success shadow-sm" download="CineLog_Export.csv">
+        Експорт у CSV (Особливість)
+    </a>
+</div>
+
+@if (total.Count == 0)
+{
+    <div class="alert alert-info p-4 text-center">
+        <h4>Записів ще немає</h4>
+        <p>Для формування зведень необхідно додати хоча б один твір.</p>
+        <a href="/mediaitems/create" class="btn btn-primary">Додати запис</a>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm bg-primary text-white p-3">
+                <div class="small text-uppercase">Усього творів</div>
+                <div class="display-6 fw-bold">@total.Count</div>
+                <div class="small opacity-75">у каталозі</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm bg-success text-white p-3">
+                <div class="small text-uppercase">Загальний хронометраж</div>
+                <div class="display-6 fw-bold">@((int)total.Total) хв</div>
+                <div class="small opacity-75">~@((total.Total / 60m).ToString("F1")) годин перегляду</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm bg-warning text-dark p-3">
+                <div class="small text-uppercase">Середній бал</div>
+                <div class="display-6 fw-bold">@total.AverageRating.ToString("F1")</div>
+                <div class="small opacity-75">за 10-бальною шкалою</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4 bg-light">
+        <div class="card-body">
+            <h5 class="fw-bold text-primary mb-2">Прогноз темпу перегляду ("Watch Time & Binge Forecast")</h5>
+            <p class="mb-0 text-secondary">@forecastMessage</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white fw-bold py-3">
+                    Розподіл за жанрами
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="d-none d-sm-table-cell">Жанр</th>
+                                <th class="text-center">Кількість</th>
+                                <th class="text-center">Загалом хв.</th>
+                                <th class="text-center">Сер. бал</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in byGenre)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@r.Name</td>
+                                    <td class="text-center">@r.Count</td>
+                                    <td class="text-center">@r.Total</td>
+                                    <td class="text-center"><span class="badge bg-warning text-dark">@r.AverageRating.ToString("F1")</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-secondary fw-bold">
+                            <tr>
+                                <td>@total.Name</td>
+                                <td class="text-center">@total.Count</td>
+                                <td class="text-center">@total.Total</td>
+                                <td class="text-center">@total.AverageRating.ToString("F1")</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white fw-bold py-3">
+                    Динаміка переглядів за періодами
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Період (місяць.рік)</th>
+                                <th class="text-center">Переглянуто</th>
+                                <th class="text-center">Хронометраж</th>
+                                <th class="text-center">Сер. оцінка</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var m in byMonth)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@m.Name</td>
+                                    <td class="text-center">@m.Count</td>
+                                    <td class="text-center">@m.Total хв</td>
+                                    <td class="text-center"><span class="badge bg-warning text-dark">@m.AverageRating.ToString("F1")</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<SummaryRow> byGenre = new();
+    private List<SummaryRow> byMonth = new();
+    private SummaryRow total = new("Усього", 0, 0, 0);
+    private string forecastMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        byGenre = await SummaryCalculator.ByGenreAsync(db.MediaItems);
+        byMonth = await SummaryCalculator.ByMonthAsync(db.MediaItems);
+        total = await SummaryCalculator.TotalAsync(db.MediaItems);
+
+        forecastMessage = SummaryCalculator.CalculateBingeForecast(total.Count);
+    }
+}
