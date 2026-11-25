@@ -58,3 +58,23 @@ h1:focus {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+@media (max-width: 640px) {
+    html, body {
+        overflow-x: hidden;
+    }
+    article.content {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+    h2 {
+        font-size: 1.15rem !important;
+    }
+    form.row {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+    .table td, .table th {
+        padding: 0.35rem 0.35rem !important;
+        font-size: 0.82rem;
+    }
+}
