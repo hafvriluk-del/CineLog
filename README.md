@@ -58,3 +58,14 @@ classDiagram
 
 ### Сторінка зведень та аналітики
 ![Сторінка зведень](docs/summary.png)
+
+## Документація Web API (ЛР 11)
+Застосунок надає RESTful Minimal API:
+- `GET /api/media` - список усіх медіатворів у форматі JSON;
+- `GET /api/media/{id}` - детальна інформація про конкретний твір (повертає 404 у разі відсутності);
+- `GET /api/summary` - статистичне зведення за жанрами;
+- `GET /api/export/csv` - експорт переглянутого у формат CSV.
+
+Інтерактивна документація OpenAPI доступна в режимі Development за адресою `/scalar` або `/openapi/v1.json`.
+
+![Документація OpenAPI / Scalar](docs/api_scalar.png)
