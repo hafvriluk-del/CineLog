@@ -60,3 +60,8 @@
 - Реалізовано кінцеві точки `/api/media`, `/api/media/{id}`, `/api/summary` та `/api/export/csv` за допомогою `MapGet` та типізованих результатів `TypedResults.Ok` / `TypedResults.NotFound`.
 - Створено DTO-тип `MediaItemDto`, що ізолює клієнтів від деталей внутрішньої моделі бази даних.
 - Документовано API за допомогою специфікації OpenAPI та інтерфейсу Scalar.
+
+## ЛР 12: Модульні тести (xUnit)
+- Створено проєкт `CineLog.Tests` на базі xUnit та об'єднано його в розв'язок `CineLog.sln`.
+- Реалізовано 6 модульних тестів (`[Fact]`) для `SummaryCalculator` з використанням SQLite в оперативній пам'яті (`Data Source=:memory:`): порожня вибірка, один запис (кількість 1), злиття записів одного жанру, загальна сума `TotalAsync`, групування за місяцями `ByMonthAsync` та перевірка власної особливості `CalculateBingeForecast`.
+- Усі 6 тестів успішно проходять командою `dotnet test`.
