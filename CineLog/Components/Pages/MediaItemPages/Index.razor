@@ -4,6 +4,7 @@
 @using CineLog.Data
 @using Microsoft.AspNetCore.Components.QuickGrid
 @inject IDbContextFactory<CineLogContext> DbFactory
+@inject IConfiguration Config
 
 <PageTitle>Фільми та серіали - CineLog</PageTitle>
 
@@ -125,7 +126,7 @@ else
 }
 
 @code {
-    private const int PageSize = 10;
+    private int PageSize => Config.GetValue("CineLog:PageSize", 10);
     private List<MediaItem> items = new();
     private List<Genre> genres = new();
     private List<Platform> platforms = new();

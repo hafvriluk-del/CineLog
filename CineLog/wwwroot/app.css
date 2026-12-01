@@ -61,6 +61,7 @@ h1:focus {
 @media (max-width: 640px) {
     html, body {
         overflow-x: hidden;
+        max-width: 360px;
     }
     article.content {
         padding-left: 0.5rem !important;

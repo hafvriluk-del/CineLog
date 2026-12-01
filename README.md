@@ -69,3 +69,16 @@ classDiagram
 Інтерактивна документація OpenAPI доступна в режимі Development за адресою `/scalar` або `/openapi/v1.json`.
 
 ![Документація OpenAPI / Scalar](docs/api_scalar.png)
+
+## Контейнеризація Docker (ЛР 13)
+Для збирання та запуску контейнера:
+```bash
+# 1. Збирання образу через .NET SDK
+dotnet publish -c Release --os linux --arch x64 -p:ContainerImageTag=latest /t:PublishContainer
+
+# 2. Створення тому для бази даних
+docker volume create cinelog-data
+
+# 3. Запуск контейнера
+docker run --rm -p 8080:8080 -v cinelog-data:/home/app/data -e ConnectionStrings__Default="Data Source=/home/app/data/cinelog.db" cinelog:latest
+```

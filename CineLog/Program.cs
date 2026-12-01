@@ -11,14 +11,17 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents();
 
+// Зчитування рядка підключення з налаштувань appsettings.json (ЛР 13)
+var connectionString = builder.Configuration.GetConnectionString("Default") ?? "Data Source=cinelog.db";
 builder.Services.AddDbContextFactory<CineLogContext>(options =>
-    options.UseSqlite("Data Source=cinelog.db"));
+    options.UseSqlite(connectionString));
 
 builder.Services.AddQuickGridEntityFrameworkAdapter();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+// Автоматичне застосування міграцій при старті (ЛР 13)
 using (var scope = app.Services.CreateScope())
 {
     var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<CineLogContext>>();

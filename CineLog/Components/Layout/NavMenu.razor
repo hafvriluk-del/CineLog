@@ -1,6 +1,8 @@
+@inject IConfiguration Config
+
 <div class="top-row ps-3 navbar navbar-dark bg-dark">
     <div class="container-fluid">
-        <a class="navbar-brand fw-bold text-warning" href="">CineLog</a>
+        <a class="navbar-brand fw-bold text-warning" href="">@(Config["CineLog:Title"] ?? "CineLog")</a>
     </div>
 </div>
 

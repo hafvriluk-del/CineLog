@@ -4,6 +4,7 @@
 @using CineLog.Data
 @inject IDbContextFactory<CineLogContext> DbFactory
 @inject NavigationManager NavigationManager
+@inject ILogger<Delete> Logger
 
 <PageTitle>Видалення - CineLog</PageTitle>
 
@@ -59,6 +60,7 @@
         await using var db = await DbFactory.CreateDbContextAsync();
         db.MediaItems.Remove(mediaItem);
         await db.SaveChangesAsync();
+        Logger.LogInformation("Видалено запис {Id}", mediaItem.Id);
         NavigationManager.NavigateTo("/mediaitems");
     }
 }

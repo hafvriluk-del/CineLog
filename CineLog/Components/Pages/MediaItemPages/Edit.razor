@@ -5,6 +5,7 @@
 @using CineLog.Data
 @inject IDbContextFactory<CineLogContext> DbFactory
 @inject NavigationManager NavigationManager
+@inject ILogger<Edit> Logger
 
 <PageTitle>Редагування - CineLog</PageTitle>
 
@@ -153,6 +154,7 @@
             await using var db = await DbFactory.CreateDbContextAsync();
             db.Attach(MediaItem).State = EntityState.Modified;
             await db.SaveChangesAsync();
+            Logger.LogInformation("Оновлено запис {Id}: {Title}", MediaItem.Id, MediaItem.Title);
             NavigationManager.NavigateTo("/mediaitems?saved=true");
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
